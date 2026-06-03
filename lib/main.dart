@@ -1,7 +1,26 @@
+import 'package:cometapp/home.dart';
 import 'package:flutter/material.dart';
-import 'home.dart';
+import 'package:get/get.dart';
+import 'package:cometapp/post_controller.dart';
+void main() {
+ 
+  Get.put(PostController()); 
+  runApp(const MyApp());
+}
 
-void main() => runApp(const MaterialApp(
-  debugShowCheckedModeBanner: false,
-  home: Home()
-));
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+  
+  @override
+  Widget build(BuildContext context) {
+ 
+    return GetMaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Comet',
+      theme: ThemeData(
+        primarySwatch: Colors.purple,
+      ),
+      home:  Home()
+    );
+  }
+}

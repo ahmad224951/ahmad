@@ -1,44 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'post_controller.dart';
 import 'post_card.dart'; 
-import 'dart:io'; 
 
-class FeedSection extends StatefulWidget {
+class FeedSection extends StatelessWidget {
   const FeedSection({super.key});
 
   @override
-  State<FeedSection> createState() => FeedSectionState();
-}
-
-class FeedSectionState extends State<FeedSection> {
-  
-  
-  final List<Map<String, dynamic>> _posts = [
-    {
-      "userName": "Alexander Ray",
-      "time": "2 hours ago",
-      "text": "Exploring the cosmos tonight! 🌌",
-      "img": "https://images.unsplash.com/photo-1464802686167-b939a6910659?w=500",
-      "allMedia": null, 
-    },
-    {
-      "userName": "Luna Sterling",
-      "time": "Just now",
-      "text": "Minimalist vibes only. 🪴",
-      "img": "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=500",
-      "allMedia": null,
-    },
-  ];
-
- 
-  void addNewPost(Map<String, dynamic> newPost) {
-    setState(() {
-     
-      _posts.insert(0, newPost);
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
+  
+    final PostController postController = Get.find<PostController>();
+
     return Column(
       children: [
         const Padding(
@@ -55,24 +27,20 @@ class FeedSectionState extends State<FeedSection> {
           ),
         ),
 
-        ListView.builder(
+      
+        Obx(() => ListView.builder(
           shrinkWrap: true, 
           physics: const NeverScrollableScrollPhysics(), 
-          itemCount: _posts.length,
+          itemCount: postController.posts.length,
           itemBuilder: (context, index) {
-            final post = _posts[index];
+            final post = postController.posts[index];
             return PostCard(
-              userName: post['userName'] ?? 'Unknown',
-              time: post['time'] ?? 'Just now',
-              text: post['text'] ?? '',
-              img: post['img'] ?? '',
-             
-              allMedia: post['allMedia'] is List<File> ? post['allMedia'] : null, 
+              index: index, 
+              post: post,
             );
           },
-        ),
+        )),
 
-       
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 40),
           child: Opacity(

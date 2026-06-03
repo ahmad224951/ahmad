@@ -1,10 +1,11 @@
 import 'dart:io';
+import 'package:cometapp/profile_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:video_player/video_player.dart';
-import 'package:cometapp/home.dart';
-
+import 'package:get/get.dart';
+import 'package:cometapp/post_controller.dart';
 class CreatePostPage extends StatefulWidget {
 
 final VoidCallback? onBackTap;
@@ -161,6 +162,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
     );
   }@override
   Widget build(BuildContext context) {
+    final ProfileController profileController = Get.put(ProfileController());
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FF),
       appBar: AppBar(
@@ -194,34 +196,32 @@ class _CreatePostPageState extends State<CreatePostPage> {
                 ),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: ElevatedButton(
-              // داخل ElevatedButton في صفحة CreatePost
-onPressed: () {
-  if (_postController.text.isNotEmpty || _allMedia.isNotEmpty) {
-    Map<String, dynamic> newPostData = {
-      "userName": "Alexia Rivera",
-      "userImage": "https://i.pravatar.cc/150?img=5",
-      "time": "Just now",
-      "text": _postController.text,
-      "img": "https://i.pravatar.cc/150?img=5", 
-      // التعديل المهم: نرسل القائمة كاملة وليس عنصر واحد
-      "allMedia": List<File>.from(_allMedia), 
-    };
-    Navigator.pop(context, newPostData);
-  }
-},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                ),
-                child: const Text(
-                  'POST NOW',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+              child: 
+ElevatedButton(
+  onPressed: () {
+    if (_postController.text.isNotEmpty || _allMedia.isNotEmpty) {
+      final PostController postController = Get.find<PostController>();
+      
+     
+      postController.addNewPost(_postController.text, _allMedia);
+      
+      
+      postController.changePage(0);
+      Get.back(); 
+    }
+  },
+  style: ElevatedButton.styleFrom(
+    backgroundColor: Colors.transparent,  
+    shadowColor: Colors.transparent,
+  ),
+  child: const Text(
+    'POST NOW',
+    style: TextStyle(
+      color: Colors.white,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+)
             ),
           )
         ],
@@ -231,7 +231,7 @@ onPressed: () {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildUserHeader(),
+            _buildUserHeader(profileController),
            TextField(controller: _postController,
               maxLines: null, style: TextStyle(fontSize: 20), decoration: InputDecoration(hintText: "What's on your mind?", border: InputBorder.none)),
             const SizedBox(height: 10),
@@ -253,7 +253,7 @@ onPressed: () {
                               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 4, mainAxisSpacing: 4),
                               itemCount: _allMedia.length,
                               itemBuilder: (context, index) {
-                                String path = _allMedia[index].path.toLowerCase();bool isVideo = path.endsWith('.mp4');  path.endsWith('.mov');
+                                String path = _allMedia[index].path.toLowerCase();bool isVideo = path.endsWith('.mp4') || path.endsWith('.mov');
                                 return GestureDetector(
                                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => FullScreenPreview(
                                     allMedia: _allMedia, initialIndex: index, onDelete: (idx) => setState(() => _allMedia.removeAt(idx))))),
@@ -328,32 +328,58 @@ onPressed: () {
     );
   }
 
-  Widget _buildUserHeader() {
+  Widget _buildUserHeader(ProfileController profileController) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 20),
-      child: Row(children: [
-        const CircleAvatar(radius: 28, backgroundImage: NetworkImage('https://via.placeholder.com/150')),
-        const SizedBox(width: 12),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Alexia Rivera', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          GestureDetector(
-            onTap: _showPrivacyPicker,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: const Color(0xFFEFF4FF), borderRadius: BorderRadius.circular(20)),
-              child: Row(children: [
-                Icon(_privacyIcon, size: 14, color: const Color(0xFF532AA7)),
-                const SizedBox(width: 4),
-                Text(_privacyStatus, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                const Icon(Icons.expand_more, size: 14),
-              ]),
+  
+      child: Obx(() {
+        String currentImage = profileController.avatarPath.value;
+        String currentName = profileController.displayName.value;
+
+        return Row(
+          children: [
+          
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: Colors.grey[200],
+              backgroundImage: currentImage.startsWith('http') || currentImage.isEmpty
+                  ? (currentImage.isEmpty 
+                      ? const AssetImage('assets/images/default_avatar.png') as ImageProvider
+                      : NetworkImage(currentImage) as ImageProvider)
+                  : FileImage(File(currentImage)),
             ),
-          ),
-        ]),
-      ]),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start, 
+              children: [
+              
+                Text(
+                  currentName, 
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)
+                ),
+                const SizedBox(height: 4),
+                GestureDetector(
+                  onTap: _showPrivacyPicker,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0xFFEFF4FF), borderRadius: BorderRadius.circular(20)),
+                    child: Row(
+                      children: [
+                        Icon(_privacyIcon, size: 14, color: const Color(0xFF532AA7)),
+                        const SizedBox(width: 4),
+                        Text(_privacyStatus, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                        const Icon(Icons.expand_more, size: 14),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      }),
     );
   }
-
   Widget _buildMediaSquare(IconData icon, VoidCallback onTap) {
     return GestureDetector(onTap: onTap, child: Container(width: double.infinity, decoration: BoxDecoration(color: const Color(0xFFEFF4FF), borderRadius: BorderRadius.circular(20)), child: Icon(icon, color: Colors.grey[400], size: 28)));
   }

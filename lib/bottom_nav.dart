@@ -16,11 +16,11 @@ class CustomBottomNav extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 25, left: 30, right: 30),
       height: 65,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.9),
+        color: Colors.white.withOpacity(0.9),
         borderRadius: BorderRadius.circular(35),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
+            color: Colors.black.withOpacity(0.1),
             blurRadius: 20,
           )
         ],
@@ -30,7 +30,6 @@ class CustomBottomNav extends StatelessWidget {
         children: [
           _buildIcon(Icons.home, 0),
           _buildIcon(Icons.explore_outlined, 1),
-          
           
           GestureDetector(
             onTap: () => onTap(2),

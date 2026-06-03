@@ -1,37 +1,43 @@
 import 'dart:io';
-import 'package:flutter/painting.dart'; 
+import 'package:flutter/material.dart';
 
 class StoryItem {
   final File? file;
   final String? text;
   final bool isVideo;
-  final DateTime createdAt;
   final Offset? normalizedOffset;
+  final DateTime createdAt;
 
   StoryItem({
     this.file,
     this.text,
-    this.isVideo = false,
-    required this.createdAt,
+    required this.isVideo,
     this.normalizedOffset,
+    required this.createdAt,
   });
 
-  Map<String, dynamic> toJson() => {
-    'path': file?.path,
-    'text': text,
-    'isVideo': isVideo,
-    'createdAt': createdAt.toIso8601String(),
-    'offsetX': normalizedOffset?.dx,
-    'offsetY': normalizedOffset?.dy,
-  };
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'filePath': file?.path ?? '', 
+      'text': text,
+      'isVideo': isVideo,
+      'offsetX': normalizedOffset?.dx,
+      'offsetY': normalizedOffset?.dy,
+      'createdAt': createdAt.toIso8601String(),
+    };
+  }
 
-  factory StoryItem.fromJson(Map<String, dynamic> json) => StoryItem(
-    file: json['path'] != null ? File(json['path']) : null,
-    text: json['text'],
-    isVideo: json['isVideo'] ?? false,
-    createdAt: DateTime.parse(json['createdAt']),
-    normalizedOffset: (json['offsetX'] != null && json['offsetY'] != null)
-        ? Offset(json['offsetX'], json['offsetY'])
-        : null,
-  );
+  factory StoryItem.fromJson(Map<String, dynamic> json) {
+    final String path = json['filePath'] ?? '';
+    return StoryItem(
+      file: path.isNotEmpty ? File(path) : null,
+      text: json['text'],
+      isVideo: json['isVideo'] ?? false,
+      normalizedOffset: json['offsetX'] != null && json['offsetY'] != null
+          ? Offset(json['offsetX'], json['offsetY'])
+          : null,
+      createdAt: DateTime.parse(json['createdAt']),
+    );
+  }
 }

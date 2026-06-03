@@ -1,12 +1,11 @@
 import 'dart:io';
-import 'dart:convert'; // للـ JSON
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:video_player/video_player.dart';
-import 'story_model.dart';
-import 'story_editor.dart';
-import 'story_viewer.dart';
+import 'package:cometapp/story_model.dart';
+import 'package:cometapp/story_editor.dart';
+import 'package:cometapp/story_viewer.dart';
+import 'package:cometapp/story_controller.dart';
+import 'package:get/get.dart';
 
 class StoriesSection extends StatefulWidget {
   const StoriesSection({super.key});
@@ -16,42 +15,8 @@ class StoriesSection extends StatefulWidget {
 }
 
 class _StoriesSectionState extends State<StoriesSection> {
-  List<StoryItem> myStories = [];
   final ImagePicker _picker = ImagePicker();
-
-  @override
-  void initState() {
-    super.initState();
-    _loadStories(); 
-  }
-
- 
-  Future<void> _loadStories() async {
-    final prefs = await SharedPreferences.getInstance();
-    List<String>? savedData = prefs.getStringList('comet_stories');
-
-    if (savedData != null) {
-      setState(() {
-        myStories = savedData
-            .map((item) => StoryItem.fromJson(jsonDecode(item)))
-            .toList();
-
-       
-        myStories.removeWhere((story) =>
-            DateTime.now().difference(story.createdAt).inHours >= 24);
-      });
-      _saveStories(); 
-    }
-  }
-
-
-  Future<void> _saveStories() async {
-    final prefs = await SharedPreferences.getInstance();
-    List<String> dataToSave = myStories
-        .map((story) => jsonEncode(story.toJson()))
-        .toList();
-    await prefs.setStringList('comet_stories', dataToSave);
-  }
+  final StoryController storyController = Get.put(StoryController());
 
   Future<void> _openEditor(File? file, bool isVideo) async {
     final result = await Navigator.push(
@@ -60,20 +25,16 @@ class _StoriesSectionState extends State<StoriesSection> {
     );
 
     if (result != null && mounted) {
-      setState(() {
-        myStories.add(StoryItem(
-          file: result['file'],
-          text: result['text'],
-          isVideo: result['isVideo'],
-          normalizedOffset: result['normalizedOffset'],
-          createdAt: DateTime.now(), 
-        ));
-      });
-      _saveStories(); 
+      storyController.addStory(StoryItem(
+        file: result['file'],
+        text: result['text'],
+        isVideo: result['isVideo'],
+        normalizedOffset: result['normalizedOffset'],
+        createdAt: DateTime.now(),
+      ));
     }
   }
 
- 
   void _showPickerOptions() {
     showModalBottomSheet(
       context: context,
@@ -106,13 +67,14 @@ class _StoriesSectionState extends State<StoriesSection> {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 120,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        children: [
-          _buildAddCircle(),
-          if (myStories.isNotEmpty) _buildViewCircle(),
-        ],
+      child: Obx(() => ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          children: [
+            _buildAddCircle(),
+            if (storyController.myStories.isNotEmpty) _buildViewCircle(),
+          ],
+        ),
       ),
     );
   }
@@ -134,44 +96,42 @@ class _StoriesSectionState extends State<StoriesSection> {
   }
 
   Widget _buildViewCircle() {
-    final lastStory = myStories.last;
+    final lastStory = storyController.myStories.last;
     Widget previewImage;
 
     if (lastStory.file != null && !lastStory.isVideo) {
       previewImage = Image.file(lastStory.file!, fit: BoxFit.cover);
     } else if (lastStory.isVideo && lastStory.file != null) {
-      previewImage = FutureBuilder(
-        future: VideoPlayerController.file(lastStory.file!).initialize(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.done) {
-            return AspectRatio(aspectRatio: 1.0, child: VideoPlayer(VideoPlayerController.file(lastStory.file!)));
-          }
-          return const CircularProgressIndicator(strokeWidth: 1);
-        },
+      previewImage = Container(
+        color: Colors.black87,
+        child: const Center(child: Icon(Icons.play_arrow, color: Colors.white, size: 24)),
       );
     } else {
       previewImage = Container(
         color: const Color(0xFF6B46C0),
-        child: Center(child: Text(lastStory.text ?? "", maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 10))),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(4.0),
+            child: Text(
+              lastStory.text ?? "", 
+              maxLines: 2, 
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)
+            ),
+          ),
+        ),
       );
     }
 
     return GestureDetector(
- onTap: () async {
-  final int? deletedIndex = await Navigator.push(
-    context, 
-    MaterialPageRoute(
-      builder: (context) => StoryViewer(stories: myStories, isMe: true)
-    )
-  );
-
-  if (deletedIndex != null) {
-    setState(() {
-      myStories.removeAt(deletedIndex);
-    });
-    _saveStories();
-  }
-},
+      onTap: () {
+        Navigator.push(
+          context, 
+          MaterialPageRoute(
+            builder: (context) => StoryViewer(stories: storyController.myStories, isMe: true)
+          )
+        );
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8.0),
         child: Column(
